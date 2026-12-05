@@ -15,6 +15,9 @@ import json
 import agent
 from pathlib import Path
 from typo3_routes import saved_sites
+from typo3_auth import domains, providers, saved
+from typo3_dns import addresses, STATE
+from typo3_extensions import installed_extensions
 
 # Prepare return variable
 config = {}
@@ -26,6 +29,13 @@ config["lets_encrypt"] = agent.get_route(os.environ['MODULE_ID']).get('lets_encr
 
 config["initialized"] = Path("typo3-initialized").exists()
 config["sites"] = saved_sites()
+config["auth"] = saved()
+config["ldap_domains"] = domains()
+config["oidc_providers"] = providers()
+dns = addresses({})
+config["dns_addresses"] = {"ipv4": dns.get("A", ""), "ipv6": dns.get("AAAA", "")}
+config["dns_status"] = json.loads(STATE.read_text()) if STATE.exists() else {}
+config["extensions"] = installed_extensions() if config["initialized"] else []
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)

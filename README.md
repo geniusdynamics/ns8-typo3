@@ -13,8 +13,8 @@ add-module ghcr.io/geniusdynamics/typo3:initial-typo3 1
 ```
 
 In Cluster Admin, open the module's Settings. Enter the site's DNS hostname,
-the TYPO3 administrator username, a password of at least 12 characters, and
-an email address. Point the hostname at the selected NS8 node. Enable HTTPS
+the TYPO3 administrator username and email, then enter a password or use
+**Generate password**. Copy the generated password before saving. Point the hostname at the selected NS8 node. Enable HTTPS
 and request a Let's Encrypt certificate if the hostname is publicly reachable.
 After setup, open `https://<hostname>/typo3/` and sign in with the administrator
 account you created.
@@ -39,13 +39,57 @@ its content.
 Restore and clone recreate the routes with certificate requests disabled.
 Enable the requests after the hostnames resolve to the destination node.
 
+## DNS Helper
+
+Install [ns8-dnshelper](https://github.com/danb35/ns8-dnshelper) and configure
+the relevant DNS zones. In DNS Helper's **Access** page, grant the TYPO3
+instance write access to A and/or AAAA records for the site hostnames.
+
+In TYPO3 **Settings → DNS Helper**, enter the public IPv4 and/or IPv6 address
+that reaches the node's Traefik instance. Saving checks each configured
+hostname and creates missing records in authorized zones. Existing conflicting
+records are reported, and removing a route leaves its DNS records available
+for review in DNS Helper. Blank addresses leave DNS publication disabled.
+If you newly publish a hostname, allow its DNS records to propagate before
+enabling the Let's Encrypt option for that hostname.
+
+## Extensions
+
+In **Settings → TYPO3 extensions**, enter the Composer package name from
+[Packagist](https://packagist.org/) and optionally an exact release. The
+installer checks that the package is a TYPO3 extension compatible with the
+currently installed core. TYPO3 extension settings, content types and plugins
+are configured in the TYPO3 backend after installation.
+
+The installed releases persist in the module's extension volume and are
+included in its backup. On image updates the module re-resolves those
+releases against the new image's Composer dependencies when necessary.
+Extensions run as part of the TYPO3 application, so install packages from
+publishers you trust.
+
+## Backend sign-in
+
+- **LDAP**. Choose an NS8 user domain and enter the matching TYPO3 backend
+  usernames. Create these non-administrator accounts and assign their TYPO3
+  permissions in **System → Backend Users** first. Selected accounts use
+  their directory password. The initial administrator continues to use
+  local TYPO3 credentials. Both OpenLDAP and Active Directory are supported.
+- **NS8 identity provider**. Choose the provider and realm in Cluster Admin,
+  then use **OIDC** on the primary hostname's TYPO3 backend login page.
+  The primary hostname must use HTTPS. The first sign-in creates a regular
+  backend account. A TYPO3 administrator can then assign it the appropriate
+  backend groups. The module registers the callback with NS8 automatically.
+
+Restore and clone leave external sign-in and DNS publication disabled so an
+administrator can select the destination's identity provider, directory,
+and public addresses. Configure any additional site by matching its DNS
+hostname, Traefik route, and TYPO3 site base.
+
 ## Application data
 
 The database is reachable only within the pod. NS8 backups include a PostgreSQL
 dump, the database credential, TYPO3 configuration and uploaded files.
-The application and its extensions are built into the image. Composer package
-management, migration from the older module, and upgrade testing are beyond
-this first implementation.
+Migration from the older module is deferred.
 
 The original [phillopp/ns8-typo3](https://github.com/phillopp/ns8-typo3) informed
 the module layout and TYPO3 setup.

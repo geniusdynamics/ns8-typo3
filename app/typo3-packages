@@ -1,0 +1,97 @@
+#!/bin/sh
+set -eu
+umask 022
+
+base=/var/www/typo3
+store=/var/lib/typo3-packages
+baseline=$(cat /usr/local/lib/typo3/composer-baseline)
+active=$store/current
+
+stage_project() {
+    stage=$(mktemp -d "$store/release.XXXXXXXX")
+    trap 'rm -rf "$stage"' EXIT
+    chmod 755 "$stage"
+    cp -a "$source/composer.json" "$source/composer.lock" "$source/vendor" "$stage/"
+    tar -C "$source" --exclude=public/fileadmin -cf "$stage/public.tar" public
+    tar -C "$stage" -xf "$stage/public.tar"
+    rm "$stage/public.tar"
+    mkdir -p "$stage/public/fileadmin" "$stage/packages"
+    cd "$stage"
+    export COMPOSER_HOME="$stage/.composer"
+    composer require --no-interaction --no-progress --no-scripts --update-no-dev --prefer-dist "$@"
+    rm -rf "$COMPOSER_HOME"
+    printf '%s\n' "$baseline" > .image-lock
+}
+
+publish() {
+    previous=$(readlink "$active" || :)
+    ln -s "${stage##*/}" "$stage/.current"
+    mv -Tf "$stage/.current" "$active"
+    trap - EXIT
+    if [ -n "$previous" ]; then
+        printf '%s\n' "$previous" > "$store/previous"
+    else
+        rm -f "$store/previous"
+    fi
+}
+
+case "${1:-}" in
+    install)
+        package=$2
+        version=$3
+        source=$base
+        if [ -L "$active" ]; then
+            source=$active
+        fi
+        stage_project "$package${version:+:$version}"
+        php /usr/local/lib/typo3/check-extension.php "$source/composer.lock" "$package"
+        # Test startup and apply TYPO3's additive extension setup with the live
+        # configuration while Apache continues to serve the previous release.
+        ln -s "$base/config" config
+        rmdir public/fileadmin
+        ln -s "$base/public/fileadmin" public/fileadmin
+        vendor/bin/typo3 extension:setup --no-interaction
+        rm -f config public/fileadmin
+        rm -rf var
+        php /usr/local/lib/typo3/check-extension.php --save "$source/.extensions" "$package"
+        publish
+        ;;
+    prepare)
+        if [ ! -L "$active" ] || [ "$(cat "$active/.image-lock")" = "$baseline" ]; then
+            exit 0
+        fi
+        source=$base
+        # The file contains validated package:version pairs, one per line.
+        set --
+        while IFS= read -r requirement; do
+            set -- "$@" "$requirement"
+        done < "$active/.extensions"
+        stage_project "$@"
+        php /usr/local/lib/typo3/check-extension.php "$base/composer.lock" "$@"
+        cp "$active/.extensions" .extensions
+        publish
+        ;;
+    rollback)
+        failed=$(readlink "$active")
+        if [ -s "$store/previous" ]; then
+            rm -f "$store/.rollback"
+            ln -s "$(cat "$store/previous")" "$store/.rollback"
+            mv -Tf "$store/.rollback" "$active"
+            rm "$store/previous"
+        else
+            rm "$active"
+        fi
+        rm -rf "$store/$failed"
+        ;;
+    clean)
+        current=$(readlink "$active" || :)
+        for release in "$store"/release.*; do
+            [ -d "$release" ] || continue
+            [ "${release##*/}" = "$current" ] || rm -rf "$release"
+        done
+        rm -f "$store/previous"
+        ;;
+    *)
+        exit 2
+        ;;
+esac

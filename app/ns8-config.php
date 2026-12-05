@@ -16,3 +16,34 @@ if (is_string($primary) && $primary !== '') {
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern'] =
         '(?:' . implode('|', $patterns) . ')(?::[0-9]+)?';
 }
+
+$authFile = '/var/www/typo3/config/system/ns8-auth.json';
+if (is_readable($authFile)) {
+    $auth = json_decode(file_get_contents($authFile), true, flags: JSON_THROW_ON_ERROR);
+    if (($auth['module_id'] ?? '') === getenv('MODULE_ID')) {
+        if (!empty($auth['ldap'])) {
+            require_once '/usr/local/lib/typo3/Ns8LdapAuthentication.php';
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ns8']['ldap'] = $auth['ldap'];
+            \TYPO3\CMS\Core\Utility\ExtensionManagementUtility::addService(
+                'core', 'auth', 'ns8LdapAuthentication',
+                [
+                    'title' => 'NS8 LDAP',
+                    'description' => 'Authenticate selected TYPO3 backend users against an NS8 directory',
+                    'subtype' => 'authUserBE',
+                    'available' => true,
+                    'priority' => 76,
+                    'quality' => 80,
+                    'os' => '',
+                    'exec' => '',
+                    'className' => \NS8\Typo3\Ns8LdapAuthentication::class,
+                ]
+            );
+        }
+        if (!empty($auth['oidc'])) {
+            $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['oidc'] = array_replace(
+                $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['oidc'] ?? [],
+                $auth['oidc']
+            );
+        }
+    }
+}

@@ -50,7 +50,38 @@
         "host_format": "Must be a valid fully qualified domain name",
         "admin_username": "Administrator username",
         "admin_password": "Administrator password (at least 12 characters)",
-        "admin_email": "Administrator email"
+        "admin_email": "Administrator email",
+        "generate_admin_password": "Generate password",
+        "copy_admin_password": "Copy password",
+        "admin_password_copied": "Password copied",
+        "save_generated_password": "Copy this password before saving. Use it to sign in to TYPO3.",
+        "sign_in": "Backend sign-in",
+        "ldap_domain": "NS8 LDAP directory",
+        "ldap_users": "LDAP-enabled TYPO3 usernames",
+        "ldap_users_help": "Enter comma-separated usernames of existing TYPO3 backend accounts. Administrator accounts keep local sign-in.",
+        "oidc_provider": "NS8 identity provider",
+        "oidc_domain": "Identity provider user domain",
+        "oidc_choose_domain": "Select a user domain",
+        "auth_ldap_invalid": "Select an available LDAP directory and enter the TYPO3 usernames that can use it.",
+        "auth_ldap_unavailable": "The selected LDAP directory is unavailable on this node.",
+        "auth_idp_invalid": "Choose an NS8 identity provider and one of its user domains.",
+        "auth_idp_https": "Enable HTTPS for the primary site before setting up NS8 single sign-on.",
+        "auth_idp_registration_failed": "The NS8 identity provider could not register TYPO3.",
+        "auth_write_failed": "TYPO3 could not save the sign-in settings.",
+        "dns_title": "DNS Helper",
+        "dns_help": "Enter the public addresses of the NS8 node to publish DNS records for every configured hostname. Leave both blank to manage DNS separately.",
+        "dns_ipv4": "Public IPv4 address (optional)",
+        "dns_ipv6": "Public IPv6 address (optional)",
+        "dns_invalid": "Enter a valid IPv4 or IPv6 address for each field.",
+        "dns_published": "DNS records published",
+        "dns_in_sync": "DNS records already match",
+        "dns_unmanaged": "DNS Helper does not manage this zone",
+        "dns_denied": "DNS Helper has no write rule for this hostname",
+        "dns_conflict": "An existing record conflicts with the requested address",
+        "dns_error": "DNS Helper could not complete the request",
+        "dns_missing": "DNS Helper is unavailable",
+        "admin_required": "Enter a value.",
+        "admin_password_strength": "Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol."
     },
     "about": {
         "title": "About"
@@ -80,5 +111,15 @@
         "cannot_retrieve_module_info": "Cannot retrieve module info",
         "cannot_retrieve_installed_modules": "Cannot retrieve installed modules",
         "cannot_retrieve_configuration": "Cannot retrieve configuration"
+    },
+    "extensions": {
+        "title": "TYPO3 extensions",
+        "help": "Find a TYPO3 CMS extension on Packagist and enter its Composer package name. Install extensions from publishers you trust.",
+        "package": "Composer package",
+        "version": "Exact version (optional)",
+        "install": "Install extension",
+        "invalid": "Enter a Composer package name and, optionally, an exact version.",
+        "installed": "Extension installed",
+        "failed": "TYPO3 could not install this extension. See the task log for details."
     }
 }

@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import agent
+
+APP = ["podman", "exec", "--user=www-data", "typo3-app"]
+PACKAGES = APP + ["/usr/local/bin/typo3-packages"]
+SERVICE = ["systemctl", "--user"]
+RESTART = SERVICE + ["restart", "typo3-app.service"]
+PROBE = APP + ["vendor/bin/typo3", "site:list", "--no-ansi"]
+
+
+def wait_for_application():
+    # Podman signals systemd before the entrypoint has copied the release.
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        try:
+            probe = subprocess.run(PROBE, capture_output=True, timeout=10)
+            if probe.returncode == 0:
+                return
+        except subprocess.TimeoutExpired:
+            pass
+        time.sleep(2)
+    raise subprocess.TimeoutExpired(PROBE, 90)
+
+request = json.load(sys.stdin)
+agent.assert_exp(Path("typo3-initialized").exists(), "Complete TYPO3 setup first.")
+with open("typo3-packages.lock", "w") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        installed = subprocess.run(
+            PACKAGES + ["install", request["package"], request.get("version", "")],
+            stdout=sys.stderr,
+            timeout=600,
+        )
+    except subprocess.TimeoutExpired:
+        agent.assert_exp(False, "Installing the extension timed out.")
+    agent.assert_exp(installed.returncode == 0, "TYPO3 could not install the requested extension.")
+    try:
+        subprocess.run(RESTART, check=True, stdout=sys.stderr, timeout=120)
+        wait_for_application()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        subprocess.run(SERVICE + ["stop", "typo3-app.service"], check=True, stdout=sys.stderr, timeout=120)
+        subprocess.run(
+            ["podman", "run", "--rm", "--network=none", "--user=www-data",
+             "--volume", "typo3-packages:/var/lib/typo3-packages:Z",
+             "--entrypoint", "/usr/local/bin/typo3-packages",
+             os.environ["TYPO3_APP_IMAGE"], "rollback"],
+            check=True, stdout=sys.stderr, timeout=45,
+        )
+        subprocess.run(RESTART, check=True, stdout=sys.stderr, timeout=120)
+        agent.assert_exp(False, "TYPO3 could not start with the extension. The previous project was restored.")
+    subprocess.run(PACKAGES + ["clean"], check=True, stdout=sys.stderr, timeout=45)
