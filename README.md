@@ -101,6 +101,26 @@ Cache invalidation reports a connection failure so it can be retried.
 A restored or cloned instance uses the default cache until a provider is
 selected again. The Valkey server's cache contents are disposable.
 
+## AI and secrets
+
+The image includes LUFOX Digital's [LLM Foundation](https://github.com/lufox-digital/t3x-nr-llm)
+and [Secrets Vault](https://github.com/lufox-digital/t3x-nr-vault) extensions.
+Configure LLM providers and their API credentials in TYPO3. The LLM extension
+uses Secrets Vault for API keys. TYPO3 encrypts its secrets locally by default.
+
+To store new encrypted secrets in NS8 OpenBao, enable [client provisioning](https://github.com/geniusdynamics/ns8-openbao/blob/main/docs/client-provisioning.md)
+on the OpenBao instance. Choose the instance in **Settings → Secrets vault**
+and save. Approve TYPO3's request in OpenBao, then save again to connect
+immediately. The module checks pending approvals and renews or replaces its
+scoped OpenBao token in the background. The public endpoint uses HTTPS.
+The cluster network API can use HTTP inside the NS8 WireGuard network.
+
+Existing local secrets stay local. OpenBao-backed secrets are stored under
+this TYPO3 instance's KV v2 prefix. The TYPO3 database retains their metadata
+and the site's encryption key. Back up both systems. After a restore,
+reapprove the instance as needed. A clone needs its own approval and
+does not copy secrets from the source OpenBao prefix.
+
 ## Application data
 
 The database is reachable only within the pod. NS8 backups include a PostgreSQL

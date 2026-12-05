@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh the TYPO3 OpenBao client token
+After=typo3-app.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%S/state
+ExecStart=runagent typo3-refresh-openbao

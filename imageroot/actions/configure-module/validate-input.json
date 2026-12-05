@@ -111,6 +111,10 @@
         "valkey_module": {
             "type": "string",
             "pattern": "^(valkey[0-9]+)?$"
+        },
+        "openbao_module": {
+            "type": "string",
+            "pattern": "^(openbao[0-9]+)?$"
         }
     }
 }

@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+if not Path("typo3-initialized").exists():
+    sys.exit(0)
+
+app = ["podman", "exec", "--user=www-data", "typo3-app", "vendor/bin/typo3"]
+deadline = time.monotonic() + 90
+while time.monotonic() < deadline:
+    try:
+        result = subprocess.run(app + ["site:list", "--no-ansi"], capture_output=True, timeout=10)
+        if result.returncode == 0:
+            break
+    except subprocess.TimeoutExpired:
+        pass
+    time.sleep(2)
+else:
+    sys.exit("TYPO3 did not become ready for extension setup.")
+
+subprocess.run(app + ["extension:setup", "--no-interaction"], check=True, stdout=sys.stderr, timeout=180)

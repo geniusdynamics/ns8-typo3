@@ -1,0 +1,10 @@
+[Unit]
+Description=Renew TYPO3 OpenBao tokens and check access approvals
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=4h
+Unit=typo3-openbao.service
+
+[Install]
+WantedBy=timers.target

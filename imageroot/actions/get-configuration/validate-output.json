@@ -127,6 +127,38 @@
                     }
                 }
             }
+        },
+        "openbao": {
+            "type": "object",
+            "properties": {
+                "module": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "connected": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openbao_providers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "label"
+                ]
+            }
         }
     }
 }
