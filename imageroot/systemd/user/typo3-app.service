@@ -21,6 +21,7 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/typo3-app.pid \
     --pod-id-file %t/typo3.pod-id --replace -d --name  typo3-app \
     --volume typo3-fileadmin:/var/www/typo3/public/fileadmin:Z \
     --volume typo3-config:/var/www/typo3/config:Z \
+    --env TRAEFIK_HOST \
     ${TYPO3_APP_IMAGE}
 ExecStop=/usr/bin/podman stop --ignore --cidfile %t/typo3-app.ctr-id -t 10
 ExecReload=/usr/bin/podman kill -s HUP typo3-app
