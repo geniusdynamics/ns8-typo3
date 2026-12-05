@@ -123,10 +123,10 @@ def oidc_config(endpoint, realm, host):
     }
 
 
-def write_app_auth(data):
+def write_app_config(filename, data):
     # Keep provider credentials in the private TYPO3 config volume and off argv.
     writer = (
-        '$target = "config/system/ns8-auth.json"; '
+        '$target = "config/system/" . $argv[1]; '
         '$tmp = tempnam(dirname($target), ".ns8-auth."); '
         'if ($tmp === false) { exit(1); } '
         'try { $data = stream_get_contents(STDIN); '
@@ -134,7 +134,7 @@ def write_app_auth(data):
         '} finally { if (is_file($tmp)) { unlink($tmp); } }'
     )
     result = subprocess.run(
-        APP[:2] + ["-i"] + APP[2:] + ["php", "-r", writer],
+        APP[:2] + ["-i"] + APP[2:] + ["php", "-r", writer, filename],
         input=json.dumps(data), text=True, capture_output=True, timeout=30,
     )
     if result.returncode:
@@ -177,7 +177,7 @@ def configure(request):
                 APP + ["vendor/bin/typo3", "extension:setup", "--no-interaction"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=120,
             )
-        write_app_auth(config)
+        write_app_config("ns8-auth.json", config)
         write_settings(settings)
     except Exception:
         if staged != previous:

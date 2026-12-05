@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+
+import json
+import sys
+
+from typo3_valkey import handle_event
+
+handle_event(json.load(sys.stdin), removal=True)

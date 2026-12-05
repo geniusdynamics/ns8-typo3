@@ -107,6 +107,10 @@
                     "maxLength": 40
                 }
             }
+        },
+        "valkey_module": {
+            "type": "string",
+            "pattern": "^(valkey[0-9]+)?$"
         }
     }
 }

@@ -81,7 +81,12 @@
         "dns_error": "DNS Helper could not complete the request",
         "dns_missing": "DNS Helper is unavailable",
         "admin_required": "Enter a value.",
-        "admin_password_strength": "Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol."
+        "admin_password_strength": "Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.",
+        "valkey_title": "Page cache",
+        "valkey_provider": "Cache provider",
+        "valkey_default": "TYPO3 default",
+        "valkey_invalid": "Choose an available NS8 Valkey 9 or newer instance.",
+        "valkey_grant_failed": "The selected Valkey instance could not grant credentials to TYPO3."
     },
     "about": {
         "title": "About"

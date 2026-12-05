@@ -47,3 +47,15 @@ if (is_readable($authFile)) {
         }
     }
 }
+
+$valkeyFile = '/var/www/typo3/config/system/ns8-valkey.json';
+if (is_readable($valkeyFile)) {
+    $valkey = json_decode(file_get_contents($valkeyFile), true, flags: JSON_THROW_ON_ERROR);
+    if (($valkey['module_id'] ?? '') === getenv('MODULE_ID') && !empty($valkey['nodes'])) {
+        require_once '/usr/local/lib/typo3/Ns8ValkeyBackend.php';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ns8']['valkey'] = $valkey;
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['pages']['backend'] =
+            \NS8\Typo3\Ns8ValkeyBackend::class;
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['pages']['options'] = [];
+    }
+}

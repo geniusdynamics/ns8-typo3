@@ -201,6 +201,30 @@
               :description="error.sites"
               :showCloseButton="false"
             />
+            <h3 class="mg-bottom">{{ $t("settings.valkey_title") }}</h3>
+            <cv-select
+              v-model="valkeyModule"
+              :label="$t('settings.valkey_provider')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            >
+              <cv-select-option value="">{{
+                $t("settings.valkey_default")
+              }}</cv-select-option>
+              <cv-select-option
+                v-for="provider in valkeyProviders"
+                :key="provider.id"
+                :value="provider.id"
+                >{{ provider.label }} ({{ provider.mode }})</cv-select-option
+              >
+            </cv-select>
+            <NsInlineNotification
+              v-if="error.valkey_module"
+              kind="error"
+              :title="$t('settings.valkey_title')"
+              :description="error.valkey_module"
+              :showCloseButton="false"
+            />
             <h3 class="mg-bottom">{{ $t("settings.dns_title") }}</h3>
             <p class="mg-bottom">{{ $t("settings.dns_help") }}</p>
             <NsTextInput
@@ -405,6 +429,8 @@ export default {
       adminUsername: "admin",
       showAdminPassword: false,
       copiedAdminPassword: false,
+      valkeyModule: "",
+      valkeyProviders: [],
       dnsIPv4: "",
       dnsIPv6: "",
       dnsStatus: {},
@@ -435,6 +461,7 @@ export default {
         adminEmail: "",
         auth: "",
         dns_addresses: "",
+        valkey_module: "",
         lets_encrypt: "",
         http2https: "",
         getStatus: false,
@@ -587,6 +614,8 @@ export default {
         id: this.getUuid(),
       }));
       this.initialized = config.initialized;
+      this.valkeyModule = config.valkey_module || "";
+      this.valkeyProviders = config.valkey_providers || [];
       const dns = config.dns_addresses || {};
       this.dnsIPv4 = dns.ipv4 || "";
       this.dnsIPv6 = dns.ipv6 || "";
@@ -630,7 +659,7 @@ export default {
           this.error.sites = this.$t("settings." + validationError.error, {
             host: validationError.value,
           });
-        } else if (param === "auth" || param === "dns_addresses") {
+        } else if (["auth", "dns_addresses", "valkey_module"].includes(param)) {
           this.error[param] = this.$t("settings." + validationError.error);
         } else if (validationError.details) {
           // show inline error notification with details
@@ -681,6 +710,7 @@ export default {
           action: taskAction,
           data: {
             host: this.host,
+            valkey_module: this.valkeyModule,
             dns_addresses: { ipv4: this.dnsIPv4, ipv6: this.dnsIPv6 },
             auth: {
               ldap_domain: this.ldapDomain,

@@ -85,6 +85,22 @@ administrator can select the destination's identity provider, directory,
 and public addresses. Configure any additional site by matching its DNS
 hostname, Traefik route, and TYPO3 site base.
 
+## Optional Valkey page cache
+
+Install and configure [NS8 Valkey](https://github.com/geniusdynamics/ns8-valkey).
+In TYPO3 **Settings → Page cache**, select a discovered Valkey 9 or newer
+instance. Both standalone and cluster modes are supported. The default
+uses TYPO3's usual cache, and switching providers starts with an empty page
+cache. Administrator accounts, sessions, TYPO3 content and uploads remain
+in their regular stores.
+
+The module requests an ACL restricted to its own cache keys. Cache entries
+expire within seven days, including entries for which TYPO3 requests an
+unlimited lifetime. A temporary Valkey outage causes page cache misses.
+Cache invalidation reports a connection failure so it can be retried.
+A restored or cloned instance uses the default cache until a provider is
+selected again. The Valkey server's cache contents are disposable.
+
 ## Application data
 
 The database is reachable only within the pod. NS8 backups include a PostgreSQL

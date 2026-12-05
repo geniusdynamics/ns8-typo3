@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+
+import json
+import sys
+
+import agent
+from typo3_valkey import discover
+
+request = json.load(sys.stdin)
+module = request.get("valkey_module", "")
+if module and module not in discover():
+    agent.set_status("validation-failed")
+    json.dump([{"field": "valkey_module", "parameter": "valkey_module", "value": "", "error": "valkey_invalid"}], sys.stdout)
+    sys.exit(3)
