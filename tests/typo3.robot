@@ -84,7 +84,7 @@ TYPO3 Backend Should Be Served
 
 Additional Route Should Be Gone
     ${status}  ${rc} =    Execute Command
-    ...    curl --silent --show-error --max-time 10 --output /dev/null --write-out '%{http_code}' --resolve ${SECOND_HOST}:80:127.0.0.1 http://${SECOND_HOST}/typo3/login
+    ...    curl --silent --show-error --max-time 10 --output /dev/null --write-out '\%{http_code}' --resolve ${SECOND_HOST}:80:127.0.0.1 http://${SECOND_HOST}/typo3/login
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     Should Be Equal    ${status}    404
