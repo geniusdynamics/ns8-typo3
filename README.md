@@ -121,6 +121,22 @@ and the site's encryption key. Back up both systems. After a restore,
 reapprove the instance as needed. A clone needs its own approval and
 does not copy secrets from the source OpenBao prefix.
 
+## Agent access via MCP
+
+The module bundles [TYPO3 MCP Server](https://github.com/marekskopal/typo3-mcp-server).
+To connect a remote agent, enable **Settings → Agent access → Enable remote MCP**
+in Cluster Admin. Use `https://<primary-hostname>/mcp` in the MCP client
+with Streamable HTTP and OAuth 2.1 with PKCE.
+
+In **System → MCP Server** in TYPO3, register the client and its exact callback
+URI. Assign it to a dedicated backend user with access to the site pages and
+content the agent should manage. TYPO3 applies that user's permissions to
+all tool calls. If a client needs dynamic registration, enable it separately
+in Cluster Admin and review the redirect destination in TYPO3's consent screen.
+
+Remote MCP is disabled on a fresh install and after a restore or clone.
+The endpoint is available only on the primary HTTPS hostname when enabled.
+
 ## Application data
 
 The database is reachable only within the pod. NS8 backups include a PostgreSQL

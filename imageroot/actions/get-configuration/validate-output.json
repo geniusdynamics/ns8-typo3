@@ -159,6 +159,12 @@
                     "label"
                 ]
             }
+        },
+        "mcp_enabled": {
+            "type": "boolean"
+        },
+        "mcp_dynamic_registration": {
+            "type": "boolean"
         }
     }
 }

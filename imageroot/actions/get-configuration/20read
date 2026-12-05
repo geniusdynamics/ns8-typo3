@@ -42,6 +42,8 @@ config["valkey_module"] = os.environ.get(ENV_KEY, "")
 config["valkey_providers"] = choices()
 config["openbao_providers"] = openbao_choices()
 config["openbao"] = openbao_settings()
+config["mcp_enabled"] = os.environ.get("TYPO3_MCP_ENABLED") == "True"
+config["mcp_dynamic_registration"] = os.environ.get("TYPO3_MCP_DYNAMIC_REGISTRATION") == "True"
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)

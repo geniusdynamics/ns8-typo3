@@ -24,6 +24,8 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/typo3-app.pid \
     --volume typo3-packages:/var/lib/typo3-packages:Z \
     --env MODULE_ID=%u \
     --env TRAEFIK_HOST \
+    --env TYPO3_MCP_ENABLED \
+    --env TYPO3_MCP_DYNAMIC_REGISTRATION \
     --env TYPO3_SITE_ROUTES \
     ${TYPO3_APP_IMAGE}
 ExecStop=/usr/bin/podman stop --ignore --cidfile %t/typo3-app.ctr-id -t 10

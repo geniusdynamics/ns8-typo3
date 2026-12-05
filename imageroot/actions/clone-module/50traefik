@@ -14,6 +14,8 @@ configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='conf
     "dns_addresses": {},
     "auth": {},
     "valkey_module": "",
+    "mcp_enabled": False,
+    "mcp_dynamic_registration": False,
     "sites": [{**site, "lets_encrypt": False} for site in saved_sites()],
     "host": os.environ["TRAEFIK_HOST"],
     "http2https": os.environ["TRAEFIK_HTTP2HTTPS"] == "True",

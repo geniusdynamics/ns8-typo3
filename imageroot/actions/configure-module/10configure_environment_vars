@@ -2,6 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
+import os
 import sys
 
 import agent
@@ -11,5 +12,9 @@ data = json.load(sys.stdin)
 agent.mset_env({
     "TRAEFIK_HOST": data["host"].lower(),
     "TRAEFIK_HTTP2HTTPS": data.get("http2https", True),
+    "TYPO3_MCP_ENABLED": data.get("mcp_enabled", os.getenv("TYPO3_MCP_ENABLED") == "True"),
+    "TYPO3_MCP_DYNAMIC_REGISTRATION": data.get(
+        "mcp_dynamic_registration", os.getenv("TYPO3_MCP_DYNAMIC_REGISTRATION") == "True"
+    ),
     SITE_ROUTES_ENV: json.dumps(requested_sites(data)),
 })

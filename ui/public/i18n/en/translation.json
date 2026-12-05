@@ -97,7 +97,11 @@
         "openbao_stale": "This installation needs approval in OpenBao.",
         "openbao_unavailable": "OpenBao provisioning is unavailable. Check the OpenBao module and its client provisioning settings.",
         "openbao_invalid": "Choose an available NS8 OpenBao instance.",
-        "openbao_existing_secrets": "This installation has secrets stored in OpenBao. Migrate them before switching providers."
+        "openbao_existing_secrets": "This installation has secrets stored in OpenBao. Migrate them before switching providers.",
+        "mcp_title": "Agent access",
+        "mcp_enabled": "Enable remote MCP",
+        "mcp_help": "Connect an MCP client to the primary HTTPS hostname. Register the client in TYPO3 and authorize it as a backend user.",
+        "mcp_dynamic_registration": "Allow OAuth clients to register themselves"
     },
     "about": {
         "title": "About"
