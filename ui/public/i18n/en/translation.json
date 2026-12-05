@@ -86,7 +86,18 @@
         "valkey_provider": "Cache provider",
         "valkey_default": "TYPO3 default",
         "valkey_invalid": "Choose an available NS8 Valkey 9 or newer instance.",
-        "valkey_grant_failed": "The selected Valkey instance could not grant credentials to TYPO3."
+        "valkey_grant_failed": "The selected Valkey instance could not grant credentials to TYPO3.",
+        "vault_title": "Secrets vault",
+        "vault_provider": "Secret storage",
+        "vault_local": "Encrypted in TYPO3",
+        "openbao_help": "Save to request module access. Approve the request in the OpenBao module, then save again to connect immediately.",
+        "openbao_pending": "Waiting for the OpenBao administrator to approve access.",
+        "openbao_approved": "Connected to OpenBao for new secrets.",
+        "openbao_none": "No access request has been approved.",
+        "openbao_stale": "This installation needs approval in OpenBao.",
+        "openbao_unavailable": "OpenBao provisioning is unavailable. Check the OpenBao module and its client provisioning settings.",
+        "openbao_invalid": "Choose an available NS8 OpenBao instance.",
+        "openbao_existing_secrets": "This installation has secrets stored in OpenBao. Migrate them before switching providers."
     },
     "about": {
         "title": "About"

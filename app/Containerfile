@@ -11,7 +11,7 @@ COPY --chmod=0644 additional.php ns8-config.php check-extension.php Ns8LdapAuthe
 COPY --chmod=0755 typo3-entrypoint typo3-packages /usr/local/bin/
 RUN composer create-project --no-interaction --no-dev --prefer-dist typo3/cms-base-distribution:13.4.1 /var/www/typo3 \
     && composer --working-dir=/var/www/typo3 config --unset platform.php \
-    && composer --working-dir=/var/www/typo3 require --no-interaction --update-no-dev --prefer-dist --with-all-dependencies causal/oidc:6.0.2 predis/predis:3.8.0 \
+    && composer --working-dir=/var/www/typo3 require --no-interaction --update-no-dev --prefer-dist --with-all-dependencies causal/oidc:6.0.2 predis/predis:3.8.0 netresearch/nr-llm:0.55.2 netresearch/nr-vault:1.13.0 \
     && cp /var/www/typo3/vendor/typo3/cms-install/Resources/Private/FolderStructureTemplateFiles/root-htaccess /var/www/typo3/public/.htaccess \
     && mkdir -p /var/www/typo3/public/fileadmin /var/www/typo3/config /var/www/typo3/var \
     && sha256sum /var/www/typo3/composer.lock | cut -d ' ' -f 1 > /usr/local/lib/typo3/composer-baseline \

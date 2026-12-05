@@ -59,3 +59,24 @@ if (is_readable($valkeyFile)) {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['pages']['options'] = [];
     }
 }
+
+$openbaoFile = '/var/www/typo3/config/system/ns8-openbao.json';
+if (is_readable($openbaoFile)) {
+    $openbao = json_decode(file_get_contents($openbaoFile), true, flags: JSON_THROW_ON_ERROR);
+    if (($openbao['module_id'] ?? '') === getenv('MODULE_ID') && !empty($openbao['token'])) {
+        $address = $openbao['address'];
+        $host = parse_url($address, PHP_URL_HOST);
+        if (is_string($host)) {
+            $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts'][] = $host;
+        }
+        putenv('TYPO3_NS8_OPENBAO_TOKEN=' . $openbao['token']);
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['nr_vault']['storageAdapter'] = 'hashicorp';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['nr_vault']['hashicorp'] = [
+            'address' => $address,
+            'path' => $openbao['path'],
+            'authMethod' => 'token',
+            'tokenEnvVar' => 'TYPO3_NS8_OPENBAO_TOKEN',
+            'allowInsecureHttp' => $openbao['address_type'] === 'vpn' && str_starts_with($address, 'http://'),
+        ];
+    }
+}

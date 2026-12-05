@@ -201,6 +201,39 @@
               :description="error.sites"
               :showCloseButton="false"
             />
+            <h3 class="mg-bottom">{{ $t("settings.vault_title") }}</h3>
+            <cv-select
+              v-model="openbaoModule"
+              :label="$t('settings.vault_provider')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            >
+              <cv-select-option value="">{{
+                $t("settings.vault_local")
+              }}</cv-select-option>
+              <cv-select-option
+                v-for="provider in openbaoProviders"
+                :key="provider.id"
+                :value="provider.id"
+                >{{ provider.label }}</cv-select-option
+              >
+            </cv-select>
+            <p v-if="openbaoModule" class="mg-bottom">
+              {{ $t("settings.openbao_help") }}
+            </p>
+            <p
+              v-if="openbaoModule === openbaoStatusModule && openbaoStatus"
+              class="mg-bottom"
+            >
+              {{ $t("settings.openbao_" + openbaoStatus) }}
+            </p>
+            <NsInlineNotification
+              v-if="error.openbao_module"
+              kind="error"
+              :title="$t('settings.vault_title')"
+              :description="error.openbao_module"
+              :showCloseButton="false"
+            />
             <h3 class="mg-bottom">{{ $t("settings.valkey_title") }}</h3>
             <cv-select
               v-model="valkeyModule"
@@ -429,6 +462,10 @@ export default {
       adminUsername: "admin",
       showAdminPassword: false,
       copiedAdminPassword: false,
+      openbaoModule: "",
+      openbaoStatusModule: "",
+      openbaoStatus: "",
+      openbaoProviders: [],
       valkeyModule: "",
       valkeyProviders: [],
       dnsIPv4: "",
@@ -462,6 +499,7 @@ export default {
         auth: "",
         dns_addresses: "",
         valkey_module: "",
+        openbao_module: "",
         lets_encrypt: "",
         http2https: "",
         getStatus: false,
@@ -614,6 +652,11 @@ export default {
         id: this.getUuid(),
       }));
       this.initialized = config.initialized;
+      const openbao = config.openbao || {};
+      this.openbaoModule = openbao.module || "";
+      this.openbaoStatusModule = this.openbaoModule;
+      this.openbaoStatus = openbao.status || "";
+      this.openbaoProviders = config.openbao_providers || [];
       this.valkeyModule = config.valkey_module || "";
       this.valkeyProviders = config.valkey_providers || [];
       const dns = config.dns_addresses || {};
@@ -659,7 +702,11 @@ export default {
           this.error.sites = this.$t("settings." + validationError.error, {
             host: validationError.value,
           });
-        } else if (["auth", "dns_addresses", "valkey_module"].includes(param)) {
+        } else if (
+          ["auth", "dns_addresses", "valkey_module", "openbao_module"].includes(
+            param
+          )
+        ) {
           this.error[param] = this.$t("settings." + validationError.error);
         } else if (validationError.details) {
           // show inline error notification with details
@@ -710,6 +757,7 @@ export default {
           action: taskAction,
           data: {
             host: this.host,
+            openbao_module: this.openbaoModule,
             valkey_module: this.valkeyModule,
             dns_addresses: { ipv4: this.dnsIPv4, ipv6: this.dnsIPv6 },
             auth: {

@@ -19,6 +19,7 @@ from typo3_auth import domains, providers, saved
 from typo3_dns import addresses, STATE
 from typo3_extensions import installed_extensions
 from typo3_valkey import choices, ENV_KEY
+from typo3_openbao import choices as openbao_choices, saved as openbao_settings
 
 # Prepare return variable
 config = {}
@@ -39,6 +40,8 @@ config["dns_status"] = json.loads(STATE.read_text()) if STATE.exists() else {}
 config["extensions"] = installed_extensions() if config["initialized"] else []
 config["valkey_module"] = os.environ.get(ENV_KEY, "")
 config["valkey_providers"] = choices()
+config["openbao_providers"] = openbao_choices()
+config["openbao"] = openbao_settings()
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)
