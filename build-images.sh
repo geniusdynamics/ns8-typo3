@@ -18,7 +18,7 @@ reponame="typo3"
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.36.0
 
-buildah build --force-rm --tag "${repobase}/${reponame}-app" app
+buildah build --layers --force-rm --tag "${repobase}/${reponame}-app" app
 images+=("${repobase}/${reponame}-app")
 
 # Create a new empty container image

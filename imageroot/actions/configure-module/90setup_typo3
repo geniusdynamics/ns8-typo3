@@ -22,7 +22,7 @@ result = subprocess.run(
         "--admin-username=" + data["adminUsername"],
         "--admin-user-password=" + data["adminPassword"],
         "--admin-email=" + data["adminEmail"],
-        "--project-name=TYPO3", "--create-site=" + scheme + "://" + data["host"],
+        "--project-name=TYPO3", "--create-site=" + scheme + "://" + data["host"] + "/",
     ],
     stdout=sys.stderr,
     timeout=180,
