@@ -77,6 +77,11 @@ Enable the primary HTTPS MCP route
     ...    return_rc=True    return_stdout=False
     Should Be Equal As Integers    ${rc}    0
     Wait Until Keyword Succeeds    25 seconds    2 seconds    MCP Route Should Return    ${TEST_HOST}    401
+    ${response}  ${rc} =    Execute Command
+    ...    curl --insecure --silent --show-error --max-time 10 --header 'Authorization: Bearer ns8-test-invalid' --resolve ${TEST_HOST}:443:127.0.0.1 https://${TEST_HOST}/mcp
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0
+    Should Contain    ${response}    Authentication failed
 
 Check if typo3 is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
