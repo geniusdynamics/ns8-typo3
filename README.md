@@ -1,15 +1,16 @@
 # TYPO3 CMS for NethServer 8
 
-This module runs TYPO3 13 LTS with Apache, PHP 8.4 and PostgreSQL 17 in a
+This module runs TYPO3 14 LTS with Apache, PHP 8.4 and PostgreSQL 17 in a
 rootless Podman pod. It requires NS8 Core 3.20.1 or newer.
 
 ## Install
 
 On the NS8 cluster leader, install a published module image on the desired
-node. For the initial development branch on node 1:
+node. Replace `TYPO3_TAG` with the tag of a TYPO3 14 module image and `1`
+with the target node ID.
 
 ```sh
-add-module ghcr.io/geniusdynamics/typo3:initial-typo3 1
+add-module ghcr.io/geniusdynamics/typo3:TYPO3_TAG 1
 ```
 
 In Cluster Admin, open the module's Settings. Enter the site's DNS hostname,
