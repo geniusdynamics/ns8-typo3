@@ -33,6 +33,10 @@ Check that TYPO3 serves its backend through Traefik
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}    0
     Should Match Regexp    ${version}    TYPO3.*14[.]3[.][0-9]+
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec --user=www-data typo3-app php -r 'require "vendor/autoload.php"; require "/usr/local/lib/typo3/Ns8ValkeyBackend.php"; require "/usr/local/lib/typo3/Ns8LdapAuthentication.php";'
+    ...    return_rc=True    return_stdout=False
+    Should Be Equal As Integers    ${rc}    0
     TYPO3 Backend Should Be Served    ${TEST_HOST}
 
 Add an additional TYPO3 hostname
