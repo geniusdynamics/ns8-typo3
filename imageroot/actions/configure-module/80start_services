@@ -11,7 +11,7 @@ exec 1>&2
 
 # If the control reaches this step, the service can be enabled and started
 
-touch smarthost.env
+runagent typo3-db-secret
 
-systemctl --user enable kickstart.service
-systemctl --user restart kickstart.service
+systemctl --user enable typo3.service
+systemctl --user restart typo3.service postgresql-app.service typo3-app.service

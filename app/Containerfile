@@ -1,0 +1,20 @@
+FROM docker.io/library/composer:2.10.1 AS composer
+FROM docker.io/library/php:8.4.22-apache
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libfreetype-dev libicu-dev libjpeg62-turbo-dev libpng-dev libpq-dev libzip-dev unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" gd intl opcache pdo_pgsql zip \
+    && rm -rf /var/lib/apt/lists/*
+ENV COMPOSER_ALLOW_SUPERUSER=1
+RUN composer create-project --no-interaction --no-dev --prefer-dist typo3/cms-base-distribution:13.4.1 /var/www/typo3 \
+    && cp /var/www/typo3/vendor/typo3/cms-install/Resources/Private/FolderStructureTemplateFiles/root-htaccess /var/www/typo3/public/.htaccess \
+    && mkdir -p /var/www/typo3/public/fileadmin /var/www/typo3/config /var/www/typo3/var \
+    && chown -R www-data:www-data /var/www/typo3 \
+    && printf '%s\n' 'memory_limit=256M' 'max_execution_time=240' 'max_input_vars=1500' > /usr/local/etc/php/conf.d/typo3.ini \
+    && a2enmod rewrite \
+    && sed -i 's!/var/www/html!/var/www/typo3/public!' /etc/apache2/sites-available/000-default.conf \
+    && printf '%s\n' '<Directory /var/www/typo3/public>' '    AllowOverride All' '    Require all granted' '</Directory>' \
+        'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' > /etc/apache2/conf-available/typo3.conf \
+    && a2enconf typo3
+WORKDIR /var/www/typo3

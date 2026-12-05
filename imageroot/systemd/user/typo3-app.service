@@ -1,0 +1,33 @@
+#
+# Copyright (C) 2022 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+[Unit]
+Description=Podman  typo3-app.service
+BindsTo=typo3.service
+Requires=postgresql-app.service
+After=typo3.service postgresql-app.service
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+Restart=always
+TimeoutStopSec=70
+ExecStartPre=/bin/rm -f %t/typo3-app.pid %t/typo3-app.ctr-id
+ExecStart=/usr/bin/podman run --conmon-pidfile %t/typo3-app.pid \
+    --cidfile %t/typo3-app.ctr-id --cgroups=no-conmon \
+    --pod-id-file %t/typo3.pod-id --replace -d --name  typo3-app \
+    --volume typo3-fileadmin:/var/www/typo3/public/fileadmin:Z \
+    --volume typo3-config:/var/www/typo3/config:Z \
+    ${TYPO3_APP_IMAGE}
+ExecStop=/usr/bin/podman stop --ignore --cidfile %t/typo3-app.ctr-id -t 10
+ExecReload=/usr/bin/podman kill -s HUP typo3-app
+SyslogIdentifier=%u
+ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/typo3-app.ctr-id
+PIDFile=%t/typo3-app.pid
+Type=forking
+
+[Install]
+WantedBy=default.target
