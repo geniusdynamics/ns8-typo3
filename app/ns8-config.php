@@ -80,3 +80,9 @@ if (is_readable($openbaoFile)) {
         ];
     }
 }
+
+// Match the HTTP entry point enforced by Apache. Turning on dynamic client
+// registration is a separate administrator choice.
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['ms_mcp_server']['mcpBasePath'] = '/mcp';
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['ms_mcp_server']['dynamicClientRegistrationEnabled'] =
+    getenv('TYPO3_MCP_DYNAMIC_REGISTRATION') === 'True';

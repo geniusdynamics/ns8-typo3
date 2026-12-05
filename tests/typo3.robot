@@ -68,6 +68,16 @@ Remove the additional TYPO3 hostname
     Wait Until Keyword Succeeds    15 seconds    2 seconds    Additional Route Should Be Gone
     TYPO3 Backend Should Be Served    ${TEST_HOST}
 
+Remote MCP is disabled by default
+    MCP Route Should Return    ${TEST_HOST}    404
+
+Enable the primary HTTPS MCP route
+    ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"mcp_enabled":true}'
+    ...    return_rc=True    return_stdout=False
+    Should Be Equal As Integers    ${rc}    0
+    Wait Until Keyword Succeeds    25 seconds    2 seconds    MCP Route Should Return    ${TEST_HOST}    401
+
 Check if typo3 is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
     ...    return_rc=True  return_stdout=False
@@ -96,3 +106,12 @@ TYPO3 Homepage Should Contain
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}    0
     Should Contain    ${output}    ${content}
+
+MCP Route Should Return
+    [Arguments]    ${host}    ${expected}
+    # The ephemeral QEMU installation has Traefik's test certificate.
+    ${status}  ${rc} =    Execute Command
+    ...    curl --insecure --silent --show-error --max-time 10 --output /dev/null --write-out '\%{http_code}' --resolve ${host}:443:127.0.0.1 https://${host}/mcp
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0
+    Should Be Equal    ${status}    ${expected}

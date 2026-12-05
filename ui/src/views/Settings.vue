@@ -201,6 +201,25 @@
               :description="error.sites"
               :showCloseButton="false"
             />
+            <h3 class="mg-bottom">{{ $t("settings.mcp_title") }}</h3>
+            <NsCheckbox
+              v-model="mcpEnabled"
+              :label="$t('settings.mcp_enabled')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            />
+            <template v-if="mcpEnabled">
+              <p class="mg-bottom">
+                {{ $t("settings.mcp_help") }}
+                <code v-if="host">https://{{ host }}/mcp</code>
+              </p>
+              <NsCheckbox
+                v-model="mcpDynamicRegistration"
+                :label="$t('settings.mcp_dynamic_registration')"
+                :disabled="stillLoading"
+                class="mg-bottom"
+              />
+            </template>
             <h3 class="mg-bottom">{{ $t("settings.vault_title") }}</h3>
             <cv-select
               v-model="openbaoModule"
@@ -462,6 +481,8 @@ export default {
       adminUsername: "admin",
       showAdminPassword: false,
       copiedAdminPassword: false,
+      mcpEnabled: false,
+      mcpDynamicRegistration: false,
       openbaoModule: "",
       openbaoStatusModule: "",
       openbaoStatus: "",
@@ -652,6 +673,8 @@ export default {
         id: this.getUuid(),
       }));
       this.initialized = config.initialized;
+      this.mcpEnabled = Boolean(config.mcp_enabled);
+      this.mcpDynamicRegistration = Boolean(config.mcp_dynamic_registration);
       const openbao = config.openbao || {};
       this.openbaoModule = openbao.module || "";
       this.openbaoStatusModule = this.openbaoModule;
@@ -757,6 +780,9 @@ export default {
           action: taskAction,
           data: {
             host: this.host,
+            mcp_enabled: this.mcpEnabled,
+            mcp_dynamic_registration:
+              this.mcpEnabled && this.mcpDynamicRegistration,
             openbao_module: this.openbaoModule,
             valkey_module: this.valkeyModule,
             dns_addresses: { ipv4: this.dnsIPv4, ipv6: this.dnsIPv6 },
