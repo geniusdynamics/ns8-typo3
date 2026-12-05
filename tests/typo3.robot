@@ -44,6 +44,22 @@ Add an additional TYPO3 hostname
     Wait Until Keyword Succeeds    15 seconds    2 seconds    TYPO3 Backend Should Be Served    ${SECOND_HOST}
     TYPO3 Backend Should Be Served    ${TEST_HOST}
 
+Check that the additional hostname serves a separate site
+    ${page}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec postgresql-app psql --no-psqlrc -U postgres -d typo3 -Atqc "INSERT INTO pages (pid,title,slug,doktype,is_siteroot) VALUES (0,'Secondary TYPO3 site','/',1,1) RETURNING uid"
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec postgresql-app psql --no-psqlrc -U postgres -d typo3 -qc "INSERT INTO sys_template (pid,title,root,clear,config) VALUES (${page},'Secondary Site',1,3,'page = PAGE' || chr(10) || 'page.10 = TEXT' || chr(10) || 'page.10.value = Secondary TYPO3 site')"
+    ...    return_rc=True    return_stdout=False
+    Should Be Equal As Integers    ${rc}    0
+    ${rc} =    Execute Command
+    ...    printf '%s\\n' '{"base":"http://${SECOND_HOST}/","rootPageId":${page},"languages":[{"title":"English","enabled":true,"languageId":0,"base":"/","locale":"en_US.UTF-8"}]}' | runagent -m ${module_id} podman exec -i -u www-data typo3-app sh -c 'mkdir -p config/sites/secondary && cat >config/sites/secondary/config.yaml && vendor/bin/typo3 cache:flush'
+    ...    return_rc=True    return_stdout=False
+    Should Be Equal As Integers    ${rc}    0
+    TYPO3 Homepage Should Contain    ${TEST_HOST}    Home
+    TYPO3 Homepage Should Contain    ${SECOND_HOST}    Secondary TYPO3 site
+
 Remove the additional TYPO3 hostname
     ${rc} =    Execute Command
     ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"sites":[]}'
@@ -72,3 +88,11 @@ Additional Route Should Be Gone
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     Should Be Equal    ${status}    404
+
+TYPO3 Homepage Should Contain
+    [Arguments]    ${host}    ${content}
+    ${output}  ${rc} =    Execute Command
+    ...    curl --fail --silent --show-error --max-time 10 --resolve ${host}:80:127.0.0.1 http://${host}/
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0
+    Should Contain    ${output}    ${content}

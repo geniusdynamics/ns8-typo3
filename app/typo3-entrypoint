@@ -26,4 +26,17 @@ if ! cmp -s "$managed" "$config/additional.php"; then
     trap - EXIT
 fi
 
+packages=/var/lib/typo3-packages
+mkdir -p "$packages"
+chown www-data:www-data "$packages"
+su -s /bin/sh www-data -c '/usr/local/bin/typo3-packages prepare'
+if [ -L "$packages/current" ]; then
+    # The image root is disposable. Copy the approved project into it so the
+    # standard configuration and fileadmin mounts retain their existing paths.
+    project=/var/www/typo3
+    rm -rf "$project/vendor" "$project/public/_assets"
+    cp -a "$packages/current/vendor" "$packages/current/composer.json" "$packages/current/composer.lock" "$project/"
+    cp -a "$packages/current/public/." "$project/public/"
+fi
+
 exec docker-php-entrypoint "$@"

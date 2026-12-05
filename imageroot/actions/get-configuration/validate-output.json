@@ -56,6 +56,47 @@
                     }
                 }
             }
+        },
+        "auth": {
+            "type": "object"
+        },
+        "ldap_domains": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "oidc_providers": {
+            "type": "array",
+            "items": {
+                "type": "object"
+            }
+        },
+        "dns_addresses": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ipv4": {
+                    "type": "string",
+                    "maxLength": 40
+                },
+                "ipv6": {
+                    "type": "string",
+                    "maxLength": 40
+                }
+            }
+        },
+        "dns_status": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "extensions": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
         }
     }
 }

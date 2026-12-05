@@ -37,6 +37,8 @@
               <cv-text-input
                 :label="$t('settings.admin_username')"
                 v-model="adminUsername"
+                ref="adminUsername"
+                :invalid-message="error.adminUsername"
                 type="text"
                 required
                 :disabled="stillLoading"
@@ -45,14 +47,47 @@
               <cv-text-input
                 :label="$t('settings.admin_password')"
                 v-model="adminPassword"
-                type="password"
+                ref="adminPassword"
+                :invalid-message="error.adminPassword"
+                :type="showAdminPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 required
                 :disabled="stillLoading"
                 class="mg-bottom"
               />
+              <div class="mg-bottom">
+                <NsButton
+                  type="button"
+                  kind="secondary"
+                  :disabled="stillLoading"
+                  @click="generateAdminPassword"
+                >
+                  {{ $t("settings.generate_admin_password") }}
+                </NsButton>
+                <NsButton
+                  v-if="adminPassword"
+                  type="button"
+                  kind="ghost"
+                  :disabled="stillLoading"
+                  @click="copyAdminPassword"
+                >
+                  {{
+                    $t(
+                      copiedAdminPassword
+                        ? "settings.admin_password_copied"
+                        : "settings.copy_admin_password"
+                    )
+                  }}
+                </NsButton>
+                <p v-if="showAdminPassword">
+                  {{ $t("settings.save_generated_password") }}
+                </p>
+              </div>
               <cv-text-input
                 :label="$t('settings.admin_email')"
                 v-model="adminEmail"
+                ref="adminEmail"
+                :invalid-message="error.adminEmail"
                 type="email"
                 required
                 :disabled="stillLoading"
@@ -166,6 +201,99 @@
               :description="error.sites"
               :showCloseButton="false"
             />
+            <h3 class="mg-bottom">{{ $t("settings.dns_title") }}</h3>
+            <p class="mg-bottom">{{ $t("settings.dns_help") }}</p>
+            <NsTextInput
+              v-model.trim="dnsIPv4"
+              :label="$t('settings.dns_ipv4')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            />
+            <NsTextInput
+              v-model.trim="dnsIPv6"
+              :label="$t('settings.dns_ipv6')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            />
+            <NsInlineNotification
+              v-if="error.dns_addresses"
+              kind="error"
+              :title="$t('settings.dns_title')"
+              :description="error.dns_addresses"
+              :showCloseButton="false"
+            />
+            <ul v-if="Object.keys(dnsStatus).length" class="mg-bottom">
+              <li v-for="(status, hostname) in dnsStatus" :key="hostname">
+                {{ hostname }} · {{ $t("settings." + status) }}
+              </li>
+            </ul>
+            <h3 class="mg-bottom">{{ $t("settings.sign_in") }}</h3>
+            <cv-select
+              v-model="ldapDomain"
+              :label="$t('settings.ldap_domain')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            >
+              <cv-select-option value="">{{
+                $t("settings.disabled")
+              }}</cv-select-option>
+              <cv-select-option
+                v-for="domain in ldapDomains"
+                :key="domain"
+                :value="domain"
+                >{{ domain }}</cv-select-option
+              >
+            </cv-select>
+            <NsTextInput
+              v-if="ldapDomain"
+              v-model.trim="ldapUsers"
+              :label="$t('settings.ldap_users')"
+              :helper-text="$t('settings.ldap_users_help')"
+              :disabled="stillLoading"
+              required
+              class="mg-bottom"
+            />
+            <cv-select
+              v-model="oidcProvider"
+              :label="$t('settings.oidc_provider')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+              @change="oidcDomain = ''"
+            >
+              <cv-select-option value="">{{
+                $t("settings.disabled")
+              }}</cv-select-option>
+              <cv-select-option
+                v-for="provider in oidcProviders"
+                :key="provider.id"
+                :value="provider.id"
+                >{{ provider.label }}</cv-select-option
+              >
+            </cv-select>
+            <cv-select
+              v-if="oidcProvider"
+              v-model="oidcDomain"
+              :label="$t('settings.oidc_domain')"
+              :disabled="stillLoading"
+              class="mg-bottom"
+            >
+              <cv-select-option value="">{{
+                $t("settings.oidc_choose_domain")
+              }}</cv-select-option>
+              <cv-select-option
+                v-for="domain in oidcDomains"
+                :key="domain"
+                :value="domain"
+                >{{ domain }}</cv-select-option
+              >
+            </cv-select>
+            <NsInlineNotification
+              v-if="error.auth"
+              kind="error"
+              :title="$t('settings.sign_in')"
+              :description="error.auth"
+              :showCloseButton="false"
+            />
             <!-- advanced options -->
             <cv-accordion ref="accordion" class="maxwidth mg-bottom">
               <cv-accordion-item :open="toggleAccordion[0]">
@@ -226,11 +354,21 @@
         </cv-tile>
       </cv-column>
     </cv-row>
+    <cv-row v-if="initialized" class="extensions">
+      <cv-column>
+        <ExtensionInstaller
+          :installed="extensions"
+          :disabled="stillLoading"
+          @installed="getConfiguration"
+        />
+      </cv-column>
+    </cv-row>
   </cv-grid>
 </template>
 
 <script>
 import to from "await-to-js";
+import ExtensionInstaller from "../components/ExtensionInstaller.vue";
 import { mapState } from "vuex";
 import {
   QueryParamService,
@@ -242,6 +380,7 @@ import {
 
 export default {
   name: "Settings",
+  components: { ExtensionInstaller },
   mixins: [
     TaskService,
     IconService,
@@ -263,7 +402,19 @@ export default {
       host: "",
       sites: [],
       initialized: false,
-      adminUsername: "",
+      adminUsername: "admin",
+      showAdminPassword: false,
+      copiedAdminPassword: false,
+      dnsIPv4: "",
+      dnsIPv6: "",
+      dnsStatus: {},
+      ldapDomain: "",
+      ldapUsers: "",
+      ldapDomains: [],
+      oidcProvider: "",
+      oidcDomain: "",
+      oidcProviders: [],
+      extensions: [],
       adminPassword: "",
       adminEmail: "",
       isLetsEncryptEnabled: false,
@@ -279,6 +430,11 @@ export default {
         configureModule: "",
         host: "",
         sites: "",
+        adminUsername: "",
+        adminPassword: "",
+        adminEmail: "",
+        auth: "",
+        dns_addresses: "",
         lets_encrypt: "",
         http2https: "",
         getStatus: false,
@@ -287,6 +443,12 @@ export default {
   },
   computed: {
     ...mapState(["instanceName", "core", "appName"]),
+    oidcDomains() {
+      const provider = this.oidcProviders.find(
+        (item) => item.id === this.oidcProvider
+      );
+      return provider ? provider.domains : [];
+    },
     stillLoading() {
       return (
         this.loading.getConfiguration ||
@@ -310,6 +472,23 @@ export default {
     next();
   },
   methods: {
+    generateAdminPassword() {
+      const bytes = window.crypto.getRandomValues(new Uint8Array(24));
+      const alphabet =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+      this.adminPassword =
+        "Aa1!" + Array.from(bytes, (byte) => alphabet[byte & 63]).join("");
+      this.copiedAdminPassword = false;
+      this.showAdminPassword = true;
+    },
+    async copyAdminPassword() {
+      try {
+        await navigator.clipboard.writeText(this.adminPassword);
+        this.copiedAdminPassword = true;
+      } catch {
+        this.showAdminPassword = true;
+      }
+    },
     addSite() {
       this.sites.push({ id: this.getUuid(), host: "", lets_encrypt: false });
     },
@@ -408,6 +587,18 @@ export default {
         id: this.getUuid(),
       }));
       this.initialized = config.initialized;
+      const dns = config.dns_addresses || {};
+      this.dnsIPv4 = dns.ipv4 || "";
+      this.dnsIPv6 = dns.ipv6 || "";
+      this.dnsStatus = config.dns_status || {};
+      const auth = config.auth || {};
+      this.ldapDomain = auth.ldap_domain || "";
+      this.ldapUsers = (auth.ldap_users || []).join(", ");
+      this.oidcProvider = auth.oidc_provider || "";
+      this.oidcDomain = auth.oidc_domain || "";
+      this.ldapDomains = config.ldap_domains || [];
+      this.oidcProviders = config.oidc_providers || [];
+      this.extensions = config.extensions || [];
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isLetsEncryptCurrentlyEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
@@ -439,6 +630,8 @@ export default {
           this.error.sites = this.$t("settings." + validationError.error, {
             host: validationError.value,
           });
+        } else if (param === "auth" || param === "dns_addresses") {
+          this.error[param] = this.$t("settings." + validationError.error);
         } else if (validationError.details) {
           // show inline error notification with details
           this.validationErrorDetails = validationError.details
@@ -488,6 +681,22 @@ export default {
           action: taskAction,
           data: {
             host: this.host,
+            dns_addresses: { ipv4: this.dnsIPv4, ipv6: this.dnsIPv6 },
+            auth: {
+              ldap_domain: this.ldapDomain,
+              ldap_users: this.ldapDomain
+                ? [
+                    ...new Set(
+                      this.ldapUsers
+                        .split(",")
+                        .map((item) => item.trim())
+                        .filter(Boolean)
+                    ),
+                  ]
+                : [],
+              oidc_provider: this.oidcProvider,
+              oidc_domain: this.oidcProvider ? this.oidcDomain : "",
+            },
             sites: this.sites.map(({ host, lets_encrypt }) => ({
               host,
               lets_encrypt,
@@ -525,6 +734,9 @@ export default {
     },
     configureModuleCompleted() {
       this.loading.configureModule = false;
+      this.adminPassword = "";
+      this.showAdminPassword = false;
+      this.copiedAdminPassword = false;
 
       // reload configuration
       this.getConfiguration();
@@ -537,6 +749,10 @@ export default {
 @import "../styles/carbon-utils";
 .mg-bottom {
   margin-bottom: $spacing-06;
+}
+
+.extensions {
+  margin-top: $spacing-06;
 }
 
 .maxwidth {

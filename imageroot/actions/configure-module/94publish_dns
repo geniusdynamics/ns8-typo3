@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+
+import json
+import sys
+
+import agent
+from typo3_dns import addresses, publish, SETTINGS
+from typo3_routes import requested_sites
+
+data = json.load(sys.stdin)
+values = addresses(data)
+agent.set_env(SETTINGS, json.dumps(values))
+publish([data["host"].lower(), *(site["host"] for site in requested_sites(data))], values)
