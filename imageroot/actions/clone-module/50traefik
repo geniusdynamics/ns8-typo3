@@ -7,9 +7,11 @@
 
 import agent
 import os
+from typo3_routes import saved_sites
 
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data={
-    "lets_encrypt": os.environ["TRAEFIK_LETS_ENCRYPT"] == "True",
+    "lets_encrypt": False,
+    "sites": [{**site, "lets_encrypt": False} for site in saved_sites()],
     "host": os.environ["TRAEFIK_HOST"],
     "http2https": os.environ["TRAEFIK_HTTP2HTTPS"] == "True",
 })

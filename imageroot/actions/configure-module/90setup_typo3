@@ -28,7 +28,7 @@ result = subprocess.run(
         "--dbname=typo3", "--username=postgres",
         "--admin-username=" + data["adminUsername"],
         "--admin-email=" + data["adminEmail"],
-        "--project-name=TYPO3", "--create-site=" + scheme + "://" + data["host"] + "/",
+        "--project-name=TYPO3", "--create-site=" + scheme + "://" + data["host"].lower() + "/",
     ],
     env=setup_env,
     stdout=sys.stderr,

@@ -22,6 +22,25 @@ account you created.
 The hostname chosen during setup is the initial TYPO3 site base. If you change
 the route later, also update the site base in TYPO3's site configuration.
 
+## Multiple sites
+
+In Cluster Admin, open the TYPO3 module's **Settings** and add each hostname
+under **Additional TYPO3 sites**. Point each DNS record at the NS8 node.
+The HTTP-to-HTTPS redirect applies to all configured hostnames. You can
+request a Let's Encrypt certificate separately for each one.
+
+For each additional hostname, create or update a site under **Site Management
+→ Sites** in the TYPO3 backend. Choose its root page and set its base URL to
+that hostname, including the scheme and trailing slash. TYPO3 uses these
+site bases to select the site that serves each request. Removing a hostname
+from Cluster Admin removes its Traefik route and keeps the TYPO3 site and
+its content.
+
+Restore and clone recreate the routes with certificate requests disabled.
+Enable the requests after the hostnames resolve to the destination node.
+
+## Application data
+
 The database is reachable only within the pod. NS8 backups include a PostgreSQL
 dump, the database credential, TYPO3 configuration and uploaded files.
 The application and its extensions are built into the image. Composer package

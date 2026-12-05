@@ -14,13 +14,13 @@
     "required": [
         "host",
         "http2https",
-        "lets_encrypt"
+        "lets_encrypt",
+        "sites"
     ],
     "properties": {
         "host": {
             "type": "string",
-            "description": "Host name for the application, like 'typo3.domain.org'",
-            "format": "idn-hostname"
+            "description": "Primary hostname, or an empty string before setup."
         },
         "lets_encrypt": {
             "type": "boolean",
@@ -34,6 +34,28 @@
         },
         "initialized": {
             "type": "boolean"
+        },
+        "sites": {
+            "type": "array",
+            "description": "Additional TYPO3 site routes.",
+            "maxItems": 30,
+            "items": {
+                "type": "object",
+                "required": [
+                    "host"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "host": {
+                        "type": "string",
+                        "format": "hostname",
+                        "pattern": "\\."
+                    },
+                    "lets_encrypt": {
+                        "type": "boolean"
+                    }
+                }
+            }
         }
     }
 }

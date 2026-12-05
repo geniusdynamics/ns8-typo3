@@ -1,33 +1,24 @@
 #!/usr/bin/env python3
 
-#
-# Copyright (C) 2022 Nethesis S.r.l.
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-
 import json
-import sys
-import agent
 import os
+import sys
 
-# Try to parse the stdin as JSON.
-# If parsing fails, output everything to stderr
+from typo3_routes import list_routes, requested_sites, set_route, site_route_id, traefik_task
+
 data = json.load(sys.stdin)
+module_id = os.environ["MODULE_ID"]
+sites = requested_sites(data)
+desired = {site_route_id(site["host"]): site for site in sites}
 
-# Setup default values
-host = data["host"]
-h2hs = data.get("http2https", True)
+set_route(module_id, data["host"].lower(), data, data.get("lets_encrypt"))
+for route_id, site in desired.items():
+    set_route(route_id, site["host"], data, site["lets_encrypt"], additional=True)
 
-# Configure Traefik route for API
-set_route_data = {
-    'instance': os.environ['MODULE_ID'],
-    'url':  'http://127.0.0.1:' + os.environ["TCP_PORT"],
-    'host': host,
-    'http2https': h2hs,
-    'lets_encrypt_check': True,
-    'lets_encrypt_cleanup': True,
-}
-if 'lets_encrypt' in data:
-    set_route_data['lets_encrypt'] = data['lets_encrypt']
-
-agent.set_route(set_route_data)
+# Reconcile against Traefik so a retry can remove stale routes after a partial save.
+for route in list_routes():
+    route_id = route.get("instance")
+    host = route.get("host")
+    if host and route_id == site_route_id(host) and route_id not in desired:
+        traefik_task("delete-route", {"instance": route_id})

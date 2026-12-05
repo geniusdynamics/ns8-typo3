@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+# The configuration volume can contain additional.php from a previous image.
+config=/var/www/typo3/config/system
+managed=/usr/local/lib/typo3/additional.php
+if ! cmp -s "$managed" "$config/additional.php"; then
+    mkdir -p "$config"
+    chown www-data:www-data "$config"
+    temp=$(mktemp "$config/.additional.php.XXXXXX")
+    trap 'rm -f "$temp"' EXIT
+    if [ -e "$config/additional.php" ]; then
+        if [ -e "$config/additional.local.php" ]; then
+            cmp -s "$config/additional.php" "$config/additional.local.php" || {
+                echo "Merge additional.php into additional.local.php before starting TYPO3." >&2
+                exit 1
+            }
+        else
+            cp -p "$config/additional.php" "$temp"
+            mv -f "$temp" "$config/additional.local.php"
+            temp=$(mktemp "$config/.additional.php.XXXXXX")
+        fi
+    fi
+    install -o www-data -g www-data -m 644 "$managed" "$temp"
+    mv -f "$temp" "$config/additional.php"
+    trap - EXIT
+fi
+
+exec docker-php-entrypoint "$@"

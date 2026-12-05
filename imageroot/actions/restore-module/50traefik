@@ -9,11 +9,14 @@ import sys
 import json
 import agent
 import os
+from typo3_routes import saved_sites
 
 request = json.load(sys.stdin)
 renv = request['environment']
 
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data={
+    "lets_encrypt": False,
+    "sites": [{**site, "lets_encrypt": False} for site in saved_sites(renv)],
     "host": renv["TRAEFIK_HOST"],
     "http2https": renv["TRAEFIK_HTTP2HTTPS"] == "True",
 })
