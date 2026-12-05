@@ -14,6 +14,7 @@ import sys
 import json
 import agent
 from pathlib import Path
+from typo3_routes import saved_sites
 
 # Prepare return variable
 config = {}
@@ -24,6 +25,7 @@ config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS") == "True"
 config["lets_encrypt"] = agent.get_route(os.environ['MODULE_ID']).get('lets_encrypt', False)
 
 config["initialized"] = Path("typo3-initialized").exists()
+config["sites"] = saved_sites()
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)

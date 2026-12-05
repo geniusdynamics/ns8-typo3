@@ -1,23 +1,15 @@
 #!/usr/bin/env python3
 
-#
-# Copyright (C) 2022 Nethesis S.r.l.
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-
 import json
 import sys
+
 import agent
+from typo3_routes import SITE_ROUTES_ENV, requested_sites
 
-# Try to parse the stdin as JSON.
-# If parsing fails, output everything to stderr
 data = json.load(sys.stdin)
-# Setup default values
-host = data.get("host")
-h2hs = data.get("http2https", True)
-
-agent.set_env("TRAEFIK_HOST", host)
-agent.set_env("TRAEFIK_HTTP2HTTPS", h2hs)
-
-
-agent.dump_env()
+agent.mset_env({
+    "TRAEFIK_HOST": data["host"].lower(),
+    "TRAEFIK_HTTP2HTTPS": data.get("http2https", True),
+    SITE_ROUTES_ENV: json.dumps(requested_sites(data)),
+})

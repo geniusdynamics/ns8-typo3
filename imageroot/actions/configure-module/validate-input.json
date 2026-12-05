@@ -44,6 +44,28 @@
         "adminEmail": {
             "type": "string",
             "format": "email"
+        },
+        "sites": {
+            "type": "array",
+            "description": "Additional TYPO3 site routes. Omit to keep existing routes.",
+            "maxItems": 30,
+            "items": {
+                "type": "object",
+                "required": [
+                    "host"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "host": {
+                        "type": "string",
+                        "format": "hostname",
+                        "pattern": "\\."
+                    },
+                    "lets_encrypt": {
+                        "type": "boolean"
+                    }
+                }
+            }
         }
     }
 }

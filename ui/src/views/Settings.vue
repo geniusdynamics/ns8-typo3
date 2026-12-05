@@ -120,6 +120,52 @@
                 $t("settings.enabled")
               }}</template>
             </cv-toggle>
+            <h3 class="mg-bottom">{{ $t("settings.sites") }}</h3>
+            <p class="mg-bottom">{{ $t("settings.sites_help") }}</p>
+            <div
+              v-for="(site, index) in sites"
+              :key="site.id"
+              class="mg-bottom"
+            >
+              <NsTextInput
+                v-model.trim="site.host"
+                :label="$t('settings.site_hostname')"
+                :disabled="stillLoading"
+                required
+                class="mg-bottom"
+              />
+              <NsCheckbox
+                v-model="site.lets_encrypt"
+                :label="$t('settings.site_certificate')"
+                :disabled="stillLoading"
+              />
+              <NsButton
+                type="button"
+                kind="ghost"
+                :icon="TrashCan20"
+                :disabled="stillLoading"
+                @click="sites.splice(index, 1)"
+              >
+                {{ $t("settings.remove_site") }}
+              </NsButton>
+            </div>
+            <NsButton
+              type="button"
+              kind="secondary"
+              :icon="Add20"
+              :disabled="stillLoading || sites.length >= 30"
+              class="mg-bottom"
+              @click="addSite"
+            >
+              {{ $t("settings.add_site") }}
+            </NsButton>
+            <NsInlineNotification
+              v-if="error.sites"
+              kind="error"
+              :title="$t('settings.sites')"
+              :description="error.sites"
+              :showCloseButton="false"
+            />
             <!-- advanced options -->
             <cv-accordion ref="accordion" class="maxwidth mg-bottom">
               <cv-accordion-item :open="toggleAccordion[0]">
@@ -215,6 +261,7 @@ export default {
       validationErrorDetails: [],
       urlCheckInterval: null,
       host: "",
+      sites: [],
       initialized: false,
       adminUsername: "",
       adminPassword: "",
@@ -231,6 +278,7 @@ export default {
         getConfiguration: "",
         configureModule: "",
         host: "",
+        sites: "",
         lets_encrypt: "",
         http2https: "",
         getStatus: false,
@@ -262,6 +310,9 @@ export default {
     next();
   },
   methods: {
+    addSite() {
+      this.sites.push({ id: this.getUuid(), host: "", lets_encrypt: false });
+    },
     goToCertificates() {
       this.core.$router.push("/settings/tls-certificates");
     },
@@ -352,6 +403,10 @@ export default {
     getConfigurationCompleted(taskContext, taskResult) {
       const config = taskResult.output;
       this.host = config.host;
+      this.sites = (config.sites || []).map((site) => ({
+        ...site,
+        id: this.getUuid(),
+      }));
       this.initialized = config.initialized;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isLetsEncryptCurrentlyEnabled = config.lets_encrypt;
@@ -380,7 +435,11 @@ export default {
       let focusAlreadySet = false;
       for (const validationError of validationErrors) {
         const param = validationError.parameter;
-        if (validationError.details) {
+        if (param === "sites") {
+          this.error.sites = this.$t("settings." + validationError.error, {
+            host: validationError.value,
+          });
+        } else if (validationError.details) {
           // show inline error notification with details
           this.validationErrorDetails = validationError.details
             .split("\n")
@@ -429,6 +488,10 @@ export default {
           action: taskAction,
           data: {
             host: this.host,
+            sites: this.sites.map(({ host, lets_encrypt }) => ({
+              host,
+              lets_encrypt,
+            })),
             ...(!this.initialized && {
               adminUsername: this.adminUsername,
               adminPassword: this.adminPassword,

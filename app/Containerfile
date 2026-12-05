@@ -7,11 +7,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j"$(nproc)" gd intl opcache pdo_pgsql zip \
     && rm -rf /var/lib/apt/lists/*
 ENV COMPOSER_ALLOW_SUPERUSER=1
-COPY additional.php /tmp/typo3-additional.php
+COPY --chmod=0644 additional.php ns8-config.php /usr/local/lib/typo3/
+COPY --chmod=0755 typo3-entrypoint /usr/local/bin/typo3-entrypoint
 RUN composer create-project --no-interaction --no-dev --prefer-dist typo3/cms-base-distribution:13.4.1 /var/www/typo3 \
     && cp /var/www/typo3/vendor/typo3/cms-install/Resources/Private/FolderStructureTemplateFiles/root-htaccess /var/www/typo3/public/.htaccess \
     && mkdir -p /var/www/typo3/public/fileadmin /var/www/typo3/config /var/www/typo3/var \
-    && install -D -m 644 /tmp/typo3-additional.php /var/www/typo3/config/system/additional.php \
+    && chmod 755 /usr/local/lib/typo3 \
+    && install -D -m 644 /usr/local/lib/typo3/additional.php /var/www/typo3/config/system/additional.php \
     && chown -R www-data:www-data /var/www/typo3 \
     && printf '%s\n' 'memory_limit=256M' 'max_execution_time=240' 'max_input_vars=1500' > /usr/local/etc/php/conf.d/typo3.ini \
     && a2enmod rewrite \
@@ -20,3 +22,5 @@ RUN composer create-project --no-interaction --no-dev --prefer-dist typo3/cms-ba
         'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' > /etc/apache2/conf-available/typo3.conf \
     && a2enconf typo3
 WORKDIR /var/www/typo3
+ENTRYPOINT ["typo3-entrypoint"]
+CMD ["apache2-foreground"]
