@@ -97,6 +97,36 @@
             "items": {
                 "type": "string"
             }
+        },
+        "valkey_module": {
+            "type": "string",
+            "pattern": "^(valkey[0-9]+)?$"
+        },
+        "valkey_providers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "label",
+                    "mode"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "mode": {
+                        "enum": [
+                            "standalone",
+                            "cluster"
+                        ]
+                    }
+                }
+            }
         }
     }
 }

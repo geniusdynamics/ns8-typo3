@@ -18,6 +18,7 @@ from typo3_routes import saved_sites
 from typo3_auth import domains, providers, saved
 from typo3_dns import addresses, STATE
 from typo3_extensions import installed_extensions
+from typo3_valkey import choices, ENV_KEY
 
 # Prepare return variable
 config = {}
@@ -36,6 +37,8 @@ dns = addresses({})
 config["dns_addresses"] = {"ipv4": dns.get("A", ""), "ipv6": dns.get("AAAA", "")}
 config["dns_status"] = json.loads(STATE.read_text()) if STATE.exists() else {}
 config["extensions"] = installed_extensions() if config["initialized"] else []
+config["valkey_module"] = os.environ.get(ENV_KEY, "")
+config["valkey_providers"] = choices()
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)
