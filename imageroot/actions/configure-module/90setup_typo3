@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import agent
+
+marker = Path("typo3-initialized")
+if marker.exists():
+    sys.exit(0)
+
+data = json.load(sys.stdin)
+scheme = "https" if data.get("http2https", True) or data.get("lets_encrypt") else "http"
+setup_env = {
+    **os.environ,
+    "TYPO3_DB_PASSWORD": Path("secrets/postgres").read_text().strip().split("=", 1)[1],
+    "TYPO3_SETUP_ADMIN_PASSWORD": data["adminPassword"],
+}
+result = subprocess.run(
+    [
+        "podman", "exec", "--user=www-data",
+        "--env=TYPO3_DB_PASSWORD", "--env=TYPO3_SETUP_ADMIN_PASSWORD",
+        "typo3-app", "vendor/bin/typo3", "setup",
+        "--no-interaction", "--force", "--server-type=apache",
+        "--driver=postgres", "--host=127.0.0.1", "--port=5432",
+        "--dbname=typo3", "--username=postgres",
+        "--admin-username=" + data["adminUsername"],
+        "--admin-email=" + data["adminEmail"],
+        "--project-name=TYPO3", "--create-site=" + scheme + "://" + data["host"] + "/",
+    ],
+    env=setup_env,
+    stdout=sys.stderr,
+    timeout=180,
+)
+agent.assert_exp(result.returncode == 0, "TYPO3 setup failed.")
+marker.touch()

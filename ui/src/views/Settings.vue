@@ -24,8 +24,8 @@
         <cv-tile light>
           <cv-form @submit.prevent="configureModule">
             <cv-text-input
-              :label="$t('settings.kickstart_fqdn')"
-              placeholder="kickstart.example.org"
+              :label="$t('settings.typo3_fqdn')"
+              placeholder="typo3.example.org"
               v-model.trim="host"
               class="mg-bottom"
               :invalid-message="$t(error.host)"
@@ -33,6 +33,32 @@
               ref="host"
             >
             </cv-text-input>
+            <template v-if="!initialized && !loading.getConfiguration">
+              <cv-text-input
+                :label="$t('settings.admin_username')"
+                v-model="adminUsername"
+                type="text"
+                required
+                :disabled="stillLoading"
+                class="mg-bottom"
+              />
+              <cv-text-input
+                :label="$t('settings.admin_password')"
+                v-model="adminPassword"
+                type="password"
+                required
+                :disabled="stillLoading"
+                class="mg-bottom"
+              />
+              <cv-text-input
+                :label="$t('settings.admin_email')"
+                v-model="adminEmail"
+                type="email"
+                required
+                :disabled="stillLoading"
+                class="mg-bottom"
+              />
+            </template>
             <NsToggle
               value="letsEncrypt"
               :label="core.$t('apps_lets_encrypt.request_https_certificate')"
@@ -189,6 +215,10 @@ export default {
       validationErrorDetails: [],
       urlCheckInterval: null,
       host: "",
+      initialized: false,
+      adminUsername: "",
+      adminPassword: "",
+      adminEmail: "",
       isLetsEncryptEnabled: false,
       isLetsEncryptCurrentlyEnabled: false,
       isHttpToHttpsEnabled: true,
@@ -322,6 +352,7 @@ export default {
     getConfigurationCompleted(taskContext, taskResult) {
       const config = taskResult.output;
       this.host = config.host;
+      this.initialized = config.initialized;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isLetsEncryptCurrentlyEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
@@ -398,6 +429,11 @@ export default {
           action: taskAction,
           data: {
             host: this.host,
+            ...(!this.initialized && {
+              adminUsername: this.adminUsername,
+              adminPassword: this.adminPassword,
+              adminEmail: this.adminEmail,
+            }),
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
           },
