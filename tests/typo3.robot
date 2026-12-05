@@ -28,6 +28,15 @@ Check if typo3 configuration reads back
     Should Be Equal    ${config}[host]    ${TEST_HOST}
 
 Check that TYPO3 serves its backend through Traefik
+    ${version}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec --user=www-data typo3-app vendor/bin/typo3 --version --no-ansi
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0
+    Should Match Regexp    ${version}    TYPO3.*14[.]3[.][0-9]+
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec --user=www-data typo3-app php -r 'require "vendor/autoload.php"; require "/usr/local/lib/typo3/Ns8ValkeyBackend.php"; require "/usr/local/lib/typo3/Ns8LdapAuthentication.php";'
+    ...    return_rc=True    return_stdout=False
+    Should Be Equal As Integers    ${rc}    0
     TYPO3 Backend Should Be Served    ${TEST_HOST}
 
 Add an additional TYPO3 hostname
@@ -50,11 +59,11 @@ Check that the additional hostname serves a separate site
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}    0
     ${rc} =    Execute Command
-    ...    runagent -m ${module_id} podman exec postgresql-app psql --no-psqlrc -U postgres -d typo3 -qc "INSERT INTO sys_template (pid,title,root,clear,config) VALUES (${page},'Secondary Site',1,3,'page = PAGE' || chr(10) || 'page.10 = TEXT' || chr(10) || 'page.10.value = Secondary TYPO3 site')"
+    ...    printf '%s\\n' '{"base":"http://${SECOND_HOST}/","rootPageId":${page},"languages":[{"title":"English","enabled":true,"languageId":0,"base":"/","locale":"en_US.UTF-8"}]}' | runagent -m ${module_id} podman exec -i -u www-data typo3-app sh -c 'mkdir -p config/sites/secondary && cat >config/sites/secondary/config.yaml'
     ...    return_rc=True    return_stdout=False
     Should Be Equal As Integers    ${rc}    0
     ${rc} =    Execute Command
-    ...    printf '%s\\n' '{"base":"http://${SECOND_HOST}/","rootPageId":${page},"languages":[{"title":"English","enabled":true,"languageId":0,"base":"/","locale":"en_US.UTF-8"}]}' | runagent -m ${module_id} podman exec -i -u www-data typo3-app sh -c 'mkdir -p config/sites/secondary && cat >config/sites/secondary/config.yaml && vendor/bin/typo3 cache:flush'
+    ...    printf '%s\\n' 'page = PAGE' 'page.10 = TEXT' 'page.10.value = Secondary TYPO3 site' | runagent -m ${module_id} podman exec -i -u www-data typo3-app sh -c 'cat >config/sites/secondary/setup.typoscript && vendor/bin/typo3 cache:flush'
     ...    return_rc=True    return_stdout=False
     Should Be Equal As Integers    ${rc}    0
     TYPO3 Homepage Should Contain    ${TEST_HOST}    Home

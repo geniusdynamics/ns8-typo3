@@ -141,6 +141,13 @@ LUA;
         $this->client()->eval($flush, 2, $this->key('entries'), $this->key('tag:' . $digest), $digest);
     }
 
+    public function flushByTags(array $tags): void
+    {
+        foreach ($tags as $tag) {
+            $this->flushByTag($tag);
+        }
+    }
+
     public function collectGarbage(): void
     {
         // Valkey expires fields natively.
