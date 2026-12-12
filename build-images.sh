@@ -53,7 +53,7 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
     --label="org.nethserver.min-core=3.20.1" \
-    --label="org.nethserver.images=docker.io/postgres:17.11-alpine ${repobase}/${reponame}-app:${IMAGETAG:-latest}" \
+    --label="org.nethserver.images=docker.io/postgres:17.12-alpine ${repobase}/${reponame}-app:${IMAGETAG:-latest}" \
     "${container}"
 # Commit the image
 buildah commit "${container}" "${repobase}/${reponame}"
